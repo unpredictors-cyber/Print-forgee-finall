@@ -58,7 +58,7 @@ export default async function ProductPage({
         </div>
       </div>
 
-      <ReviewSection reviews={productReviews} />
+      <ReviewSection productId={product.id} reviews={productReviews} />
       <RelatedProducts
         currentProduct={product}
         allProducts={products}

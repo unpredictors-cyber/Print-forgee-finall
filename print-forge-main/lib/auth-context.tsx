@@ -80,7 +80,7 @@ async function ensureProfile(userId: string, email: string, fullName = ''): Prom
     id: userId,
     email: email.trim().toLowerCase(),
     full_name: fullName.trim(),
-    role: 'customer',
+    role: 'CUSTOMER',
     scopes: [],
   })
 

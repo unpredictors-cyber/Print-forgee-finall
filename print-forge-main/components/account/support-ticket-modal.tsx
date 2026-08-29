@@ -11,6 +11,7 @@ interface SupportTicketModalProps {
   onClose: () => void
   ticketType: TicketType
   orderId: string
+  onSubmitted?: () => void
 }
 
 const typeLabels: Record<TicketType, { title: string; placeholder: string }> = {
@@ -28,7 +29,7 @@ const typeLabels: Record<TicketType, { title: string; placeholder: string }> = {
   },
 }
 
-export function SupportTicketModal({ open, onClose, ticketType, orderId }: SupportTicketModalProps) {
+export function SupportTicketModal({ open, onClose, ticketType, orderId, onSubmitted }: SupportTicketModalProps) {
   const { toast } = useToast()
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -37,11 +38,23 @@ export function SupportTicketModal({ open, onClose, ticketType, orderId }: Suppo
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setSubmitting(true)
-    // Simulates persistence; replace with Supabase tickets insert when connected
-    await new Promise((r) => setTimeout(r, 500))
+
+    const response = await fetch('/api/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: orderId, type: ticketType, message }),
+    })
+
     setSubmitting(false)
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}))
+      toast('Could not submit ticket', { description: data.error ?? 'Please try again.', variant: 'destructive' })
+      return
+    }
+
     setMessage('')
     onClose()
+    onSubmitted?.()
     toast('Ticket submitted', {
       description: 'Our support team will reply in the Support tab shortly.',
     })
@@ -51,7 +64,7 @@ export function SupportTicketModal({ open, onClose, ticketType, orderId }: Suppo
     <Modal open={open} onClose={onClose} title={labels.title}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          Order <span className="font-mono text-foreground">{orderId}</span>
+          Order <span className="font-mono text-foreground">#{orderId.slice(0, 8).toUpperCase()}</span>
         </p>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="ticket-message" className="text-sm font-medium text-foreground">

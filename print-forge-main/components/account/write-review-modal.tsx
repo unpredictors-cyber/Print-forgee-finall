@@ -9,10 +9,11 @@ import { useToast } from '@/components/ui/toast'
 interface WriteReviewModalProps {
   open: boolean
   onClose: () => void
+  productId: string
   productName: string
 }
 
-export function WriteReviewModal({ open, onClose, productName }: WriteReviewModalProps) {
+export function WriteReviewModal({ open, onClose, productId, productName }: WriteReviewModalProps) {
   const { toast } = useToast()
   const [rating, setRating] = useState(5)
   const [comment, setComment] = useState('')
@@ -20,10 +21,22 @@ export function WriteReviewModal({ open, onClose, productName }: WriteReviewModa
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!productId) return
     setSubmitting(true)
-    // Simulates persistence; replace with Supabase reviews insert when connected
-    await new Promise((r) => setTimeout(r, 500))
+
+    const response = await fetch('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ product_id: productId, rating, comment }),
+    })
+
     setSubmitting(false)
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}))
+      toast('Could not submit review', { description: data.error ?? 'Please try again.', variant: 'destructive' })
+      return
+    }
+
     setComment('')
     setRating(5)
     onClose()

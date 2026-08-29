@@ -1,32 +1,38 @@
 import { createClient } from '@/lib/supabase/server'
 import type { Product, Review } from '@/lib/types'
 
+function mapProductRow(product: Record<string, unknown>): Product {
+  return {
+    id: String(product.id),
+    name: String(product.name ?? ''),
+    description: String(product.description ?? ''),
+    size_reference: String(product.size_reference ?? ''),
+    price: Number(product.price),
+    images: (product.images as string[]) ?? [],
+    available_colors: (product.available_colors as Product['available_colors']) ?? [],
+    available_materials: (product.available_materials as Product['available_materials']) ?? [],
+    category_tags:
+      (product.category_tags as string[]) ??
+      (product.category ? [String(product.category)] : []),
+    lead_time_days: (product.lead_time_days ?? [3, 5]) as [number, number],
+    is_published: Boolean(product.is_active ?? product.is_published ?? false),
+  }
+}
+
 export async function getPublicProducts(): Promise<Product[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('products')
-    .select('id, slug, name, description, size_reference, price, images, available_colors, available_materials, category_tags, lead_time_days, category, is_active')
-    .eq('is_active', true)
+    .select('*')
+    .or('is_active.eq.true,is_published.eq.true')
     .order('created_at', { ascending: true })
 
   if (error) {
-    console.error('[v0] Failed to load public products:', error.message)
+    console.error('[catalog] Failed to load public products:', error.message)
     return []
   }
 
-  return (data ?? []).map((product) => ({
-    id: product.id,
-    name: product.name,
-    description: product.description ?? '',
-    size_reference: product.size_reference ?? '',
-    price: Number(product.price),
-    images: product.images ?? [],
-    available_colors: product.available_colors ?? [],
-    available_materials: product.available_materials ?? [],
-    category_tags: product.category_tags ?? (product.category ? [product.category] : []),
-    lead_time_days: (product.lead_time_days ?? [3, 5]) as [number, number],
-    is_published: product.is_active ?? true,
-  }))
+  return (data ?? []).map((product) => mapProductRow(product))
 }
 
 export async function getPublicReviews(): Promise<Review[]> {

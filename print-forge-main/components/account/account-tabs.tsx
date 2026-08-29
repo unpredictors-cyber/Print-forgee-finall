@@ -7,6 +7,7 @@ import { OrderHistoryTable } from '@/components/account/order-history-table'
 import { TicketsTab } from '@/components/account/tickets-tab'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { useAuth } from '@/lib/auth-context'
 
 const tabs = [
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -16,7 +17,7 @@ const tabs = [
 
 type TabId = (typeof tabs)[number]['id']
 
-function OrdersSkeleton() {
+function TabSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-hidden="true">
       {[0, 1].map((i) => (
@@ -39,14 +40,13 @@ function OrdersSkeleton() {
 }
 
 export function AccountTabs() {
-  const [active, setActive] = useState<TabId>('settings')
-  const [loading, setLoading] = useState(true)
+  const { user } = useAuth()
+  const [active, setActive] = useState<TabId>('orders')
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    // Simulates data fetch; replaced by real Supabase queries when connected
-    const t = setTimeout(() => setLoading(false), 450)
-    return () => clearTimeout(t)
-  }, [])
+    if (user) setReady(true)
+  }, [user])
 
   return (
     <div className="flex flex-col gap-6">
@@ -66,7 +66,7 @@ export function AccountTabs() {
                 'flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors',
                 isActive
                   ? 'border-accent text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >
               <Icon className="size-4" aria-hidden="true" />
@@ -77,8 +77,8 @@ export function AccountTabs() {
       </div>
 
       <div role="tabpanel" id={`panel-${active}`} aria-labelledby={`tab-${active}`}>
-        {loading ? (
-          <OrdersSkeleton />
+        {!ready ? (
+          <TabSkeleton />
         ) : (
           <>
             {active === 'settings' && <ProfileSettingsForm />}

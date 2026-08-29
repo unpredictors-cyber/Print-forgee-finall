@@ -1,12 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ChevronDown, LifeBuoy } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Skeleton } from '@/components/ui/skeleton'
 import { TicketThread } from '@/components/account/ticket-thread'
-import { mockCurrentUser, mockTicketMessages, mockTickets } from '@/data/mockData'
+import { fetchTicketMessages, fetchUserTickets } from '@/lib/admin-data'
 import { cn, formatDate } from '@/lib/utils'
-import type { TicketStatus } from '@/lib/types'
+import { useAuth } from '@/lib/auth-context'
+import type { Ticket, TicketMessage, TicketStatus } from '@/lib/types'
 
 const statusVariant: Record<TicketStatus, 'warning' | 'success' | 'neutral'> = {
   OPEN: 'warning',
@@ -15,10 +17,46 @@ const statusVariant: Record<TicketStatus, 'warning' | 'success' | 'neutral'> = {
 }
 
 export function TicketsTab() {
-  const myTickets = mockTickets.filter((t) => t.customer_id === mockCurrentUser.id)
-  const [openId, setOpenId] = useState<string | null>(myTickets[0]?.id ?? null)
+  const { user } = useAuth()
+  const [tickets, setTickets] = useState<Ticket[]>([])
+  const [messagesByTicket, setMessagesByTicket] = useState<Record<string, TicketMessage[]>>({})
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  if (myTickets.length === 0) {
+  const loadTickets = useCallback(async () => {
+    if (!user) return
+    setLoading(true)
+    const data = await fetchUserTickets(user.id)
+    setTickets(data)
+    setLoading(false)
+  }, [user])
+
+  useEffect(() => {
+    loadTickets()
+  }, [loadTickets])
+
+  async function toggleTicket(ticketId: string) {
+    if (openId === ticketId) {
+      setOpenId(null)
+      return
+    }
+    setOpenId(ticketId)
+    if (!messagesByTicket[ticketId]) {
+      const messages = await fetchTicketMessages(ticketId)
+      setMessagesByTicket((prev) => ({ ...prev, [ticketId]: messages }))
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex flex-col gap-3" aria-busy="true">
+        <Skeleton className="h-20 w-full rounded-md" />
+        <Skeleton className="h-20 w-full rounded-md" />
+      </div>
+    )
+  }
+
+  if (tickets.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-border py-16 text-center">
         <LifeBuoy className="size-8 text-muted-foreground" aria-hidden="true" />
@@ -31,14 +69,14 @@ export function TicketsTab() {
 
   return (
     <div className="flex flex-col gap-3">
-      {myTickets.map((ticket) => {
+      {tickets.map((ticket) => {
         const isOpen = openId === ticket.id
-        const messages = mockTicketMessages.filter((m) => m.ticket_id === ticket.id)
+        const messages = messagesByTicket[ticket.id] ?? []
         return (
           <div key={ticket.id} className="overflow-hidden rounded-md border border-border bg-card">
             <button
               type="button"
-              onClick={() => setOpenId(isOpen ? null : ticket.id)}
+              onClick={() => toggleTicket(ticket.id)}
               aria-expanded={isOpen}
               className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-secondary/60 sm:px-5"
             >
@@ -49,7 +87,7 @@ export function TicketsTab() {
                 </div>
                 <p className="truncate text-sm font-medium text-foreground">{ticket.subject}</p>
                 <p className="text-xs text-muted-foreground">
-                  Order <span className="font-mono">{ticket.order_id}</span> · {formatDate(ticket.created_at)}
+                  Order <span className="font-mono">#{ticket.order_id.slice(0, 8).toUpperCase()}</span> · {formatDate(ticket.created_at)}
                 </p>
               </div>
               <ChevronDown
@@ -59,7 +97,11 @@ export function TicketsTab() {
             </button>
             {isOpen && (
               <div className="border-t border-border px-4 py-4 sm:px-5">
-                <TicketThread messages={messages} currentUserId={mockCurrentUser.id} />
+                {messages.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Loading conversation…</p>
+                ) : (
+                  <TicketThread messages={messages} currentUserId={user?.id ?? ''} />
+                )}
               </div>
             )}
           </div>
