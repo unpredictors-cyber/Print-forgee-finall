@@ -19,13 +19,11 @@ export async function POST(request: Request) {
   const { data, error } = await supabase.rpc('email_exists', { check_email: email })
 
   if (error) {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id')
-      .eq('email', email)
-      .maybeSingle()
-
-    return NextResponse.json({ exists: Boolean(profile) })
+    console.error('[check-email] email_exists RPC failed:', error.message)
+    return NextResponse.json(
+      { error: 'Email lookup is unavailable. Run supabase/migrations/007_ensure_email_exists.sql in Supabase.' },
+      { status: 503 },
+    )
   }
 
   return NextResponse.json({ exists: Boolean(data) })

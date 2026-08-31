@@ -1,4 +1,6 @@
 import { createClient } from '@/lib/supabase/client'
+import { orderTotalAmount } from '@/lib/order-utils'
+import { orderOwnerId } from '@/lib/ticket-utils'
 import type { Order, OrderItem, OrderStatus } from '@/lib/types'
 
 const VALID_STATUSES: OrderStatus[] = [
@@ -16,37 +18,50 @@ function normalizeStatus(status: string): OrderStatus {
   return 'PENDING'
 }
 
+function productJoinData(
+  products: { images: string[]; price: number } | { images: string[]; price: number }[] | null | undefined,
+) {
+  const product = Array.isArray(products) ? products[0] : products
+  return {
+    image: product?.images?.[0] ?? '',
+    unit_price: Number(product?.price ?? 0),
+  }
+}
+
 function mapOrderRow(
   row: {
     id: string
-    customer_id: string | null
+    user_id?: string | null
+    customer_id?: string | null
     status: string
     total_amount: number
     created_at: string
     order_items?: Array<{
       product_id: string | null
       product_name: string
-      image: string
       color: string
       material: string
       quantity: number
-      unit_price: number
+      products?: { images: string[]; price: number } | { images: string[]; price: number }[] | null
     }>
   },
 ): Order {
-  const items: OrderItem[] = (row.order_items ?? []).map((item) => ({
-    product_id: item.product_id ?? '',
-    product_name: item.product_name,
-    image: item.image,
-    color: item.color,
-    material: item.material,
-    quantity: item.quantity,
-    unit_price: Number(item.unit_price),
-  }))
+  const items: OrderItem[] = (row.order_items ?? []).map((item) => {
+    const joined = productJoinData(item.products)
+    return {
+      product_id: item.product_id ?? '',
+      product_name: item.product_name,
+      image: joined.image,
+      color: item.color,
+      material: item.material,
+      quantity: item.quantity,
+      unit_price: joined.unit_price,
+    }
+  })
 
   return {
     id: row.id,
-    customer_id: row.customer_id,
+    customer_id: orderOwnerId(row),
     status: normalizeStatus(row.status),
     total_amount: Number(row.total_amount),
     items,
@@ -59,10 +74,10 @@ export async function fetchUserOrders(userId: string): Promise<Order[]> {
   const { data, error } = await supabase
     .from('orders')
     .select(
-      `id, customer_id, status, total_amount, created_at,
-       order_items (product_id, product_name, image, color, material, quantity, unit_price)`,
+      `id, user_id, status, total_amount, created_at,
+       order_items (product_id, product_name, color, material, quantity, products (images, price))`,
     )
-    .eq('customer_id', userId)
+    .eq('user_id', userId)
     .order('created_at', { ascending: false })
 
   if (error) {
@@ -77,9 +92,9 @@ export async function cancelOrder(orderId: string, userId: string): Promise<{ ok
   const supabase = createClient()
   const { data: order, error: fetchError } = await supabase
     .from('orders')
-    .select('id, status, customer_id')
+    .select('id, status, user_id, customer_id')
     .eq('id', orderId)
-    .eq('customer_id', userId)
+    .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
     .maybeSingle()
 
   if (fetchError || !order) {
@@ -95,7 +110,7 @@ export async function cancelOrder(orderId: string, userId: string): Promise<{ ok
     .from('orders')
     .update({ status: 'CANCELLED' })
     .eq('id', orderId)
-    .eq('customer_id', userId)
+    .or(`user_id.eq.${userId},customer_id.eq.${userId}`)
 
   if (error) return { ok: false, message: error.message }
   return { ok: true, message: 'Order cancelled.' }

@@ -39,7 +39,7 @@ const COLUMNS = [
       { href: '/account', label: 'Your Orders' },
       { href: '/account', label: 'Support Tickets' },
       { href: '/policies/faq', label: 'FAQs' },
-      { href: '/policies/contact', label: 'Contact Us' },
+      { href: '/contact', label: 'Contact Us' },
     ],
   },
 ]

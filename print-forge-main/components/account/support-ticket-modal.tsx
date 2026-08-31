@@ -5,25 +5,26 @@ import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/components/ui/toast'
 import type { TicketType } from '@/lib/types'
+import { normalizeTicketType } from '@/lib/ticket-utils'
 
 interface SupportTicketModalProps {
   open: boolean
   onClose: () => void
-  ticketType: TicketType
+  ticketType: TicketType | 'RETURN' | 'REFUND' | 'COMPLAINT'
   orderId: string
   onSubmitted?: () => void
 }
 
-const typeLabels: Record<TicketType, { title: string; placeholder: string }> = {
-  RETURN: {
+const typeLabels: Record<string, { title: string; placeholder: string }> = {
+  return_request: {
     title: 'Request a return',
     placeholder: 'Let us know which items you want to return and the reason…',
   },
-  REFUND: {
-    title: 'Request a refund',
-    placeholder: 'Describe the issue and the amount you believe should be refunded…',
+  question: {
+    title: 'Ask a question',
+    placeholder: 'Describe your question about this order…',
   },
-  COMPLAINT: {
+  complaint: {
     title: 'File a complaint',
     placeholder: 'Tell us what went wrong with this order…',
   },
@@ -33,7 +34,8 @@ export function SupportTicketModal({ open, onClose, ticketType, orderId, onSubmi
   const { toast } = useToast()
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const labels = typeLabels[ticketType]
+  const normalizedType = normalizeTicketType(ticketType)
+  const labels = typeLabels[normalizedType] ?? typeLabels.question
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -42,7 +44,12 @@ export function SupportTicketModal({ open, onClose, ticketType, orderId, onSubmi
     const response = await fetch('/api/tickets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order_id: orderId, type: ticketType, message }),
+      body: JSON.stringify({
+        order_id: orderId,
+        type: normalizedType,
+        subject: labels.title,
+        message,
+      }),
     })
 
     setSubmitting(false)

@@ -57,7 +57,7 @@ export function Navbar() {
         <nav className="mx-auto hidden flex-1 items-center justify-center gap-2 md:flex" aria-label="Main navigation">
           <Link href="/" className="rounded-md px-3 py-2 text-sm font-bold text-background transition-colors hover:bg-transparent hover:text-accent hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-0">Home</Link>
           <div className="relative" onMouseLeave={() => setProductsOpen(false)}>
-            <button type="button" onClick={() => setProductsOpen((open) => !open)} aria-expanded={productsOpen} className="flex items-center gap-1 rounded-md px-3 py-2 text-sm font-bold text-background hover:bg-muted">
+            <button type="button" onClick={() => setProductsOpen((open) => !open)} aria-expanded={productsOpen} className="flex items-center gap-1 rounded-md px-3 py-2 text-sm font-bold text-background transition-colors hover:bg-transparent hover:text-accent hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-0">
               Products <ChevronDown className="size-3.5" />
             </button>
             {productsOpen && <div className="absolute left-0 top-full z-50 mt-1 w-72 rounded-md border border-border bg-popover p-2 shadow-lg">
@@ -65,7 +65,7 @@ export function Navbar() {
             </div>}
           </div>
           <Link href="/blog" className="rounded-md px-3 py-2 text-sm font-bold text-background transition-colors hover:bg-transparent hover:text-accent hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-0">Blog</Link>
-          <Link href="/policies/contact" className="rounded-md px-3 py-2 text-sm font-bold text-background transition-colors hover:bg-transparent hover:text-accent hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-0">Contact Us</Link>
+          <Link href="/contact" className="rounded-md px-3 py-2 text-sm font-bold text-background transition-colors hover:bg-transparent hover:text-accent hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-0">Contact Us</Link>
           {user && (user.role === 'ADMIN' || user.role === 'MASTER_ADMIN') && <Link href="/admin" className="rounded-md px-3 py-2 text-sm font-medium text-background hover:bg-transparent hover:text-accent hover:underline hover:underline-offset-4">Admin</Link>}
         </nav>
 
@@ -120,7 +120,7 @@ export function Navbar() {
         <button type="button" onClick={() => setProductsOpen((open) => !open)} className="flex items-center justify-between rounded-md px-3 py-2.5 text-left text-sm font-medium hover:bg-muted">Products <ChevronDown className="size-4" /></button>
         {productsOpen && <div className="ml-3 border-l border-border pl-3">{PRODUCTS.map((product) => <Link key={product.id} href={`/shop/${product.id}`} onClick={closeMenus} className="block rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted">{product.label}</Link>)}</div>}
         <Link href="/blog" onClick={closeMenus} className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-muted">Blog</Link>
-        <Link href="/policies/contact" onClick={closeMenus} className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-muted">Contact Us</Link>
+        <Link href="/contact" onClick={closeMenus} className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-muted">Contact Us</Link>
         {user ? (
           <>
             <Link href="/account" onClick={closeMenus} className="rounded-md px-3 py-2.5 text-sm font-medium hover:bg-muted">My Account</Link>

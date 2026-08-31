@@ -37,6 +37,7 @@ export interface Product {
   description: string
   size_reference: string
   price: number
+  compare_at_price?: number | null
   images: string[]
   available_colors: ColorOption[]
   available_materials: Material[]
@@ -81,15 +82,14 @@ export interface Order {
   created_at: string
 }
 
-export type TicketType = 'RETURN' | 'REFUND' | 'COMPLAINT'
-export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED'
+export type TicketType = 'complaint' | 'question' | 'return_request'
+export type TicketStatus = 'open' | 'in_progress' | 'resolved'
 
 export interface Ticket {
   id: string
   customer_id: string
   customer_name: string
-  order_id: string
-  assigned_to: string | null
+  order_id: string | null
   type: TicketType
   status: TicketStatus
   subject: string
@@ -101,7 +101,7 @@ export interface TicketMessage {
   ticket_id: string
   sender_id: string
   sender_name: string
-  sender_role: 'customer' | 'support'
+  sender_role: 'customer' | 'admin'
   content: string
   created_at: string
 }

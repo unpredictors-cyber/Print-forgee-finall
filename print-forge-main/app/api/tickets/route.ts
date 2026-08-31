@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { isValidTicketType, normalizeTicketType } from '@/lib/ticket-utils'
 
 export async function POST(request: Request) {
   const supabase = await createClient()
@@ -9,47 +10,47 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Sign in to open a support ticket.' }, { status: 401 })
   }
 
-  let body: { order_id?: string; type?: string; message?: string }
+  let body: { order_id?: string | null; type?: string; subject?: string; message?: string }
   try {
     body = await request.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  const { order_id, type, message } = body
-  if (!order_id || !type || !message?.trim()) {
-    return NextResponse.json({ error: 'Order, type, and message are required.' }, { status: 400 })
+  const { order_id, type, subject, message } = body
+  const normalizedType = type ? normalizeTicketType(type) : null
+
+  if (!normalizedType || !isValidTicketType(normalizedType)) {
+    return NextResponse.json({ error: 'Valid ticket type is required.' }, { status: 400 })
+  }
+  if (!subject?.trim()) {
+    return NextResponse.json({ error: 'Subject is required.' }, { status: 400 })
+  }
+  if (!message?.trim()) {
+    return NextResponse.json({ error: 'Message is required.' }, { status: 400 })
   }
 
-  if (!['RETURN', 'REFUND', 'COMPLAINT'].includes(type)) {
-    return NextResponse.json({ error: 'Invalid ticket type.' }, { status: 400 })
-  }
+  if (order_id) {
+    const { data: order } = await supabase
+      .from('orders')
+      .select('id')
+      .eq('id', order_id)
+      .or(`user_id.eq.${user.id},customer_id.eq.${user.id}`)
+      .maybeSingle()
 
-  const { data: order } = await supabase
-    .from('orders')
-    .select('id')
-    .eq('id', order_id)
-    .eq('customer_id', user.id)
-    .maybeSingle()
-
-  if (!order) {
-    return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
-  }
-
-  const subjectMap: Record<string, string> = {
-    RETURN: 'Return request',
-    REFUND: 'Refund request',
-    COMPLAINT: 'Complaint',
+    if (!order) {
+      return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
+    }
   }
 
   const { data: ticket, error: ticketError } = await supabase
     .from('tickets')
     .insert({
-      customer_id: user.id,
-      order_id,
-      type,
-      status: 'OPEN',
-      subject: subjectMap[type] ?? 'Support request',
+      user_id: user.id,
+      order_id: order_id || null,
+      type: normalizedType,
+      status: 'open',
+      subject: subject.trim(),
     })
     .select('id')
     .single()
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
   const { error: messageError } = await supabase.from('ticket_messages').insert({
     ticket_id: ticket.id,
     sender_id: user.id,
+    sender_role: 'customer',
     content: message.trim(),
   })
 

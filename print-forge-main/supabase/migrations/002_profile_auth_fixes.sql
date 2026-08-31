@@ -20,7 +20,7 @@ begin
   values (
     new.id,
     coalesce(new.email, ''),
-    coalesce(new.raw_user_meta_data->>'full_name', ''),
+    coalesce(nullif(trim(new.raw_user_meta_data->>'full_name'), ''), 'Customer'),
     'CUSTOMER',
     '{}'
   )

@@ -76,15 +76,15 @@ async function ensureProfile(userId: string, email: string, fullName = ''): Prom
   if (existing) return existing
 
   const client = getClient()
-  const { error } = await client.from('profiles').upsert({
+  const { error } = await client.from('profiles').insert({
     id: userId,
     email: email.trim().toLowerCase(),
-    full_name: fullName.trim(),
+    full_name: fullName.trim() || 'Customer',
     role: 'CUSTOMER',
     scopes: [],
   })
 
-  if (error) {
+  if (error && error.code !== '23505') {
     console.error('Failed to create profile:', error.message)
     return null
   }
@@ -102,7 +102,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async function init() {
       const { data: { session } } = await client.auth.getSession()
       if (session?.user) {
-        const profile = await fetchProfile(session.user.id)
+        const profile = await ensureProfile(
+          session.user.id,
+          session.user.email ?? '',
+          String(session.user.user_metadata?.full_name ?? ''),
+        )
         if (profile) setUser(profile)
       }
       setIsLoading(false)
@@ -112,7 +116,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
       (async () => {
         if (session?.user) {
-          const profile = await fetchProfile(session.user.id)
+          const profile = await ensureProfile(
+            session.user.id,
+            session.user.email ?? '',
+            String(session.user.user_metadata?.full_name ?? ''),
+          )
           setUser(profile)
         } else {
           setUser(null)
@@ -128,17 +136,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (validationError) return { ok: false, message: validationError }
 
     const normalizedEmail = email.trim().toLowerCase()
-    const accountExists = await checkAccountExists(normalizedEmail)
-    if (!accountExists) {
-      return { ok: false, message: AUTH_MESSAGES.accountNotFound }
-    }
-
     const client = getClient()
     const { data, error } = await client.auth.signInWithPassword({ email: normalizedEmail, password })
     if (error) return { ok: false, message: mapAuthError(error) }
     if (!data.user) return { ok: false, message: 'Sign-in failed. Please try again.' }
 
-    const profile = await ensureProfile(data.user.id, normalizedEmail)
+    const fullName = String(data.user.user_metadata?.full_name ?? '')
+    const profile = await ensureProfile(data.user.id, normalizedEmail, fullName)
     if (!profile) {
       return {
         ok: false,

@@ -126,6 +126,7 @@ export async function POST(request: Request) {
   const { data: order, error: orderError } = await supabase
     .from('orders')
     .insert({
+      user_id: user.id,
       customer_id: user.id,
       status: 'PENDING',
       total_amount: totalAmount,

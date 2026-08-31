@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 
-type ToastVariant = 'success' | 'error' | 'info'
+type ToastVariant = 'success' | 'error' | 'info' | 'destructive'
 
 interface ToastItem {
   id: number
@@ -57,6 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const icons: Record<ToastVariant, ReactNode> = {
     success: <CheckCircle2 className="size-4.5 text-success" aria-hidden />,
     error: <XCircle className="size-4.5 text-destructive" aria-hidden />,
+    destructive: <XCircle className="size-4.5 text-destructive" aria-hidden />,
     info: <Info className="size-4.5 text-accent" aria-hidden />,
   }
 

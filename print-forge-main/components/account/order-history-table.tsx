@@ -163,15 +163,15 @@ export function OrderHistoryTable() {
                   <XCircle className="size-3.5" /> Cancel order
                 </Button>
               )}
-              <Button variant="ghost" size="sm" onClick={() => setTicketTarget({ orderId: order.id, type: 'RETURN' })}>
+              <Button variant="ghost" size="sm" onClick={() => setTicketTarget({ orderId: order.id, type: 'return_request' })}>
                 <RotateCcw className="size-3.5" aria-hidden="true" />
                 Return
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setTicketTarget({ orderId: order.id, type: 'REFUND' })}>
+              <Button variant="ghost" size="sm" onClick={() => setTicketTarget({ orderId: order.id, type: 'question' })}>
                 <CircleDollarSign className="size-3.5" aria-hidden="true" />
                 Refund
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setTicketTarget({ orderId: order.id, type: 'COMPLAINT' })}>
+              <Button variant="ghost" size="sm" onClick={() => setTicketTarget({ orderId: order.id, type: 'complaint' })}>
                 <MessageSquareWarning className="size-3.5" aria-hidden="true" />
                 Complain
               </Button>
